@@ -1,0 +1,141 @@
+import streamlit as st
+from web3 import Web3
+from solcx import compile_source, set_solc_version
+from forensic import verify_project
+import os
+
+# Set the Solidity compiler version
+set_solc_version('0.8.0')
+
+
+def simulate_payment(amount: int) -> bool:
+    # Demo: always succeeds
+    return True
+
+
+# Load contract address
+if os.path.exists('contract_address.txt'):
+    with open('contract_address.txt', 'r') as f:
+        contract_address = f.read().strip()
+else:
+    st.error('Contract not deployed. Run deploy_contract.py first.')
+    st.stop()
+
+w3 = Web3(Web3.HTTPProvider('http://127.0.0.1:8545'))
+
+with open('TMT.sol', 'r') as f:
+    source = f.read()
+
+compiled = compile_source(source)
+contract_interface = compiled['<stdin>:TMT']
+contract = w3.eth.contract(address=contract_address, abi=contract_interface['abi'])
+
+# Sample projects with target GPS (UET Peshawar approx)
+projects = [
+    {
+        'id': 1,
+        'name': 'Install Solar Panels in Lab 4',
+        'budget': 1000,
+        'target_lat': 34.0151,
+        'target_lon': 71.5249,
+    },
+    {
+        'id': 2,
+        'name': 'Upgrade Network Infrastructure',
+        'budget': 1500,
+        'target_lat': 34.0151,
+        'target_lon': 71.5249,
+    },
+]
+
+st.title('Track My Tax (TMT)')
+
+user_address = st.text_input('Enter your wallet address (e.g., from Ganache accounts)')
+
+if user_address:
+    try:
+        balance = contract.functions.getCreditBalance(user_address).call()
+        st.write(f'Your Citizen Credits: {balance}')
+
+        amount = st.number_input('Amount to pay (PKR)', min_value=0, value=500)
+        if st.button('Pay & Mint Credits'):
+            if simulate_payment(amount):
+                st.success('Payment Successful!')
+                tx = contract.functions.mintCredits(amount).transact({'from': user_address})
+                w3.eth.wait_for_transaction_receipt(tx)
+                st.success('Credits Minted on Blockchain!')
+                balance = contract.functions.getCreditBalance(user_address).call()
+                st.write(f'Updated Credits: {balance}')
+            else:
+                st.error('Payment Failed')
+
+        st.header('Participatory Budgeting')
+
+        for p in projects:
+            st.subheader(f"Project {p['id']}: {p['name']}")
+            budget, escrow, verified, frozen, contractor = contract.functions.getProject(p['id']).call()
+
+            status_text = (
+                'Green (Verified & Ready)'
+                if verified and not frozen
+                else 'Red (Frozen)'
+                if frozen
+                else 'Yellow (In Progress)'
+            )
+            st.write(
+                f'Budget: {budget}, Escrow Balance: {escrow}, Verified: {verified}, Frozen: {frozen}'
+            )
+            st.caption(status_text)
+
+            alloc_amount = st.number_input(
+                f"Allocate Credits to Project {p['id']}",
+                min_value=0,
+                key=f"alloc_{p['id']}",
+            )
+            if st.button(f"Allocate to Project {p['id']}", key=f"btn_alloc_{p['id']}"):
+                if balance >= alloc_amount:
+                    tx = contract.functions.allocateCredits(p['id'], alloc_amount).transact({'from': user_address})
+                    w3.eth.wait_for_transaction_receipt(tx)
+                    st.success('Credits Allocated to Escrow (Locked by Contract State)!')
+                    budget, escrow, verified, frozen, contractor = contract.functions.getProject(p['id']).call()
+                    st.write(f'Updated Escrow: {escrow}')
+                else:
+                    st.error('Insufficient Credits')
+
+            st.subheader(f"Verification for Project {p['id']}")
+            uploaded_file = st.file_uploader(
+                f"Upload Completion Photo for Project {p['id']}",
+                type=['jpg', 'png'],
+                key=f"upload_{p['id']}",
+            )
+
+            if uploaded_file is not None:
+                image_path = f"uploaded_{p['id']}.jpg"
+                with open(image_path, 'wb') as f:
+                    f.write(uploaded_file.getbuffer())
+
+                st.image(uploaded_file, caption='Uploaded Image')
+
+                if st.button(f"Verify Project {p['id']}", key=f"btn_verify_{p['id']}"):
+                    # Forensic pass/fail (GPS + AI image validation)
+                    forensic_ok = verify_project(image_path, p['target_lat'], p['target_lon'])
+
+                    # Submit result to contract (admin for demo)
+                    admin_addr = w3.eth.accounts[0]
+                    tx = contract.functions.submitVerificationResult(p['id'], forensic_ok).transact({'from': admin_addr})
+                    w3.eth.wait_for_transaction_receipt(tx)
+
+                    if forensic_ok:
+                        st.success('Forensic Verification Passed. Releasing Funds...')
+                        tx2 = contract.functions.releaseFunds(p['id']).transact({'from': admin_addr})
+                        w3.eth.wait_for_transaction_receipt(tx2)
+                        st.success('Funds Released to Contractor!')
+                    else:
+                        st.error('Forensic Verification Failed: wrong GPS and/or AI validation failed. Project Frozen!')
+
+                    budget, escrow, verified, frozen, contractor = contract.functions.getProject(p['id']).call()
+                    st.write(f'Final Status -> Verified: {verified}, Frozen: {frozen}, Escrow: {escrow}')
+
+    except Exception as e:
+        st.error(f'Error: {e}')
+

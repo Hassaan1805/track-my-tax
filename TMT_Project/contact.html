@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TMT | Contact</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="bg-orb orb-a"></div>
+    <div class="bg-orb orb-b"></div>
+
+    <header class="site-header">
+      <nav class="navbar">
+        <a class="logo" href="index.html">TMT</a>
+        <button class="menu-toggle" aria-label="Open menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="nav-links" data-nav>
+          <a href="index.html">Home</a>
+          <a href="index.html#app">App</a>
+          <a href="about.html">About</a>
+          <a href="analysis.html">Analysis</a>
+          <a class="active" href="contact.html">Contact</a>
+          <button class="ghost-btn" id="themeToggle" type="button">Dark Mode</button>
+          <a class="cta-btn" href="contact.html">Get Started</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="page">
+      <section class="page-hero reveal">
+        <h1>Contact</h1>
+        <p>Start a pilot or request a guided walkthrough.</p>
+      </section>
+
+      <section class="section">
+        <form class="contact-form reveal">
+          <div class="grid two">
+            <input type="text" placeholder="Full name" required />
+            <input type="email" placeholder="Email address" required />
+          </div>
+          <div class="grid two">
+            <input type="text" placeholder="Organization" required />
+            <input type="text" placeholder="Role" />
+          </div>
+          <textarea rows="6" placeholder="Tell us about your program" required></textarea>
+          <button class="cta-btn" type="submit">Submit request</button>
+        </form>
+      </section>
+
+      <section class="section split">
+        <div class="split-content reveal">
+          <h2>Support channels</h2>
+          <p>Email: support@trackmytax.org</p>
+          <p>Call: +92 555 010 1212</p>
+        </div>
+        <div class="split-media reveal">
+          <div class="glass-card">
+            <h3>Office hours</h3>
+            <p class="muted">Mon-Fri, 9:00 AM - 6:00 PM PKT</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>
+        <h3>TMT</h3>
+        <p class="muted">Transparent public funding, verified with data.</p>
+      </div>
+      <div class="socials">
+        <a href="#">Twitter</a>
+        <a href="#">LinkedIn</a>
+        <a href="#">GitHub</a>
+      </div>
+      <p class="muted">© 2026 Track My Tax. All rights reserved.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>

@@ -5,3 +5,6 @@ exifread
 tensorflow
 pillow
 numpy
+flask
+flask-cors
+scikit-learn

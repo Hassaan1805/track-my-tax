@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TMT | Analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="bg-orb orb-a"></div>
+    <div class="bg-orb orb-b"></div>
+
+    <header class="site-header">
+      <nav class="navbar">
+        <a class="logo" href="index.html">TMT</a>
+        <button class="menu-toggle" aria-label="Open menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="nav-links" data-nav>
+          <a href="index.html">Home</a>
+          <a href="index.html#app">App</a>
+          <a href="about.html">About</a>
+          <a class="active" href="analysis.html">Analysis</a>
+          <a href="contact.html">Contact</a>
+          <button class="ghost-btn" id="themeToggle" type="button">Dark Mode</button>
+          <a class="cta-btn" href="contact.html">Get Started</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="page">
+      <section class="page-hero reveal">
+        <h1>Impact Analysis</h1>
+        <p>Measure performance across funding cycles and verification stages.</p>
+      </section>
+
+      <section class="section">
+        <div class="grid analytics">
+          <article class="card reveal">
+            <h3>Funding velocity</h3>
+            <p class="big-number">$3.2M</p>
+            <p class="muted">Released in the last 90 days.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Verification rate</h3>
+            <p class="big-number">94%</p>
+            <p class="muted">Projects passing forensic checks.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Average escrow time</h3>
+            <p class="big-number">11 days</p>
+            <p class="muted">From allocation to release.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section split">
+        <div class="split-content reveal">
+          <h2>Audit insights</h2>
+          <p>
+            Export compliance-ready reports for auditors. Identify bottlenecks,
+            verify evidence quality, and track budget utilization in real time.
+          </p>
+          <a class="ghost-btn" href="contact.html">Request sample report</a>
+        </div>
+        <div class="split-media reveal">
+          <div class="glass-card">
+            <h3>Evidence quality</h3>
+            <p class="muted">82% photo + GPS matches in current cycle.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>
+        <h3>TMT</h3>
+        <p class="muted">Transparent public funding, verified with data.</p>
+      </div>
+      <div class="socials">
+        <a href="#">Twitter</a>
+        <a href="#">LinkedIn</a>
+        <a href="#">GitHub</a>
+      </div>
+      <p class="muted">© 2026 Track My Tax. All rights reserved.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>

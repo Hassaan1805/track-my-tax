@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TMT | Home</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Background accents -->
+    <div class="bg-orb orb-a"></div>
+    <div class="bg-orb orb-b"></div>
+
+    <!-- Navbar -->
+    <header class="site-header">
+      <nav class="navbar">
+        <a class="logo" href="index.html">TMT</a>
+        <button class="menu-toggle" aria-label="Open menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="nav-links" data-nav>
+          <a class="active" href="index.html">Home</a>
+          <a href="index.html#app">App</a>
+          <a href="about.html">About</a>
+          <a href="analysis.html">Analysis</a>
+          <a href="contact.html">Contact</a>
+          <button class="ghost-btn" id="themeToggle" type="button">Dark Mode</button>
+          <a class="cta-btn" href="contact.html">Get Started</a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="hero" id="home">
+        <div class="hero-content reveal">
+          <p class="eyebrow">Track My Tax</p>
+          <h1>Transparent public funding with verifiable impact.</h1>
+          <p class="lead">
+            TMT is a closed-loop accountability system that tracks tax credits, on-chain
+            allocations, and forensic project verification in one clean dashboard.
+          </p>
+          <div class="hero-actions">
+            <a class="cta-btn" href="services.html">Explore Services</a>
+            <a class="ghost-btn" href="analysis.html">View Analysis</a>
+          </div>
+          <div class="hero-metrics">
+            <div class="metric">
+              <h3>98%</h3>
+              <p>Verification success</p>
+            </div>
+            <div class="metric">
+              <h3>2.4x</h3>
+              <p>Faster audit cycles</p>
+            </div>
+            <div class="metric">
+              <h3>24/7</h3>
+              <p>On-chain transparency</p>
+            </div>
+          </div>
+        </div>
+        <div class="hero-visual reveal">
+          <div class="glass-card">
+            <h3>Live Allocation Pulse</h3>
+            <div class="pulse-chart">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="muted">Real-time escrow movement by project.</p>
+          </div>
+          <div class="glass-card mini-card">
+            <p class="muted">Verified Projects</p>
+            <h4>32 / 40</h4>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section class="section" id="features">
+        <div class="section-title reveal">
+          <h2>Core capabilities</h2>
+          <p>Measure every phase from payment to proof.</p>
+        </div>
+        <div class="grid features">
+          <article class="card reveal">
+            <h3>Citizen Credits</h3>
+            <p>Mint and allocate credits with transparent balances and audit trails.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Escrow Guardrails</h3>
+            <p>Smart contract locks funds until verification passes every check.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Forensic Proof</h3>
+            <p>GPS and visual validation to confirm on-site completion evidence.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Impact Analytics</h3>
+            <p>Dashboards connect public value to every funded initiative.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section class="section split" id="about">
+        <div class="split-media reveal">
+          <div class="image-placeholder">
+            <div class="placeholder-header">
+              <span class="chip">Audit Snapshot</span>
+              <span class="muted">Last 30 days</span>
+            </div>
+            <div class="placeholder-metrics">
+              <div class="placeholder-card">
+                <p class="muted">Verified</p>
+                <h3>24</h3>
+              </div>
+              <div class="placeholder-card">
+                <p class="muted">In Review</p>
+                <h3>11</h3>
+              </div>
+              <div class="placeholder-card">
+                <p class="muted">Frozen</p>
+                <h3>2</h3>
+              </div>
+            </div>
+            <div class="placeholder-bars">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+        <div class="split-content reveal">
+          <h2>Designed for accountability at scale</h2>
+          <p>
+            TMT combines Web3, forensic verification, and policy workflows to transform
+            how citizens trust public spending. Every transaction is visible, every
+            project has receipts, and every outcome is verifiable.
+          </p>
+          <ul class="checklist">
+            <li>Blockchain-backed credit issuance</li>
+            <li>Automated validation pipelines</li>
+            <li>Governance-ready reporting</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Portfolio -->
+      <section class="section" id="portfolio">
+        <div class="section-title reveal">
+          <h2>Project gallery</h2>
+          <p>Hover to see project outcomes and verification notes.</p>
+        </div>
+        <div class="grid gallery" id="galleryGrid"></div>
+      </section>
+
+      <!-- Live App -->
+      <section class="section" id="app">
+        <div class="section-title reveal">
+          <h2>Live App</h2>
+          <p>Connect a wallet and run the full TMT workflow.</p>
+        </div>
+        <div class="app-panel card reveal">
+          <div class="grid two">
+            <div class="field">
+              <label for="walletInput">Wallet address</label>
+              <input id="walletInput" type="text" placeholder="0x..." />
+            </div>
+            <div class="field inline">
+              <button class="cta-btn" id="loadWallet" type="button">Load Wallet</button>
+              <p class="muted" id="balanceDisplay">Citizen Credits: --</p>
+            </div>
+          </div>
+          <div class="grid two">
+            <div class="field">
+              <label for="mintAmount">Amount to pay (PKR)</label>
+              <input id="mintAmount" type="number" min="0" value="500" />
+            </div>
+            <div class="field inline">
+              <button class="ghost-btn" id="mintCredits" type="button">Pay & Mint Credits</button>
+              <p class="muted" id="mintStatus"></p>
+            </div>
+          </div>
+          <div class="section-title compact">
+            <h3>Participatory Budgeting</h3>
+            <p class="muted">Allocate credits, upload evidence, and verify projects.</p>
+          </div>
+          <div class="app-subpanel">
+            <div class="grid projects" id="projectsGrid"></div>
+          </div>
+          <div class="section-title compact">
+            <h3>Create New Project</h3>
+            <p class="muted">Admin creates a project on-chain and adds tracking metadata.</p>
+          </div>
+          <div class="app-subpanel create-project">
+            <div class="grid two">
+              <div class="field">
+                <label for="projectName">Project name</label>
+                <input id="projectName" type="text" placeholder="Community Water Upgrade" />
+              </div>
+              <div class="field">
+                <label for="projectBudget">Budget (PKR)</label>
+                <input id="projectBudget" type="number" min="0" value="2000" />
+              </div>
+              <div class="field">
+                <label for="projectContractor">Contractor address</label>
+                <input id="projectContractor" type="text" placeholder="0x..." />
+              </div>
+              <div class="field">
+                <label for="projectLat">Target latitude</label>
+                <input id="projectLat" type="number" step="0.0001" value="34.0151" />
+              </div>
+              <div class="field">
+                <label for="projectLon">Target longitude</label>
+                <input id="projectLon" type="number" step="0.0001" value="71.5249" />
+              </div>
+              <div class="field inline">
+                <button class="cta-btn" id="createProject" type="button">Create Project</button>
+                <p class="muted" id="createProjectStatus"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Testimonials -->
+      <section class="section" id="testimonials">
+        <div class="section-title reveal">
+          <h2>Trusted by civic teams</h2>
+        </div>
+        <div class="grid testimonials">
+          <article class="card reveal">
+            <p>
+              "TMT reduced our audit backlog by weeks. The verification trail is clear
+              and undeniable."
+            </p>
+            <h4>Policy Director, Peshawar</h4>
+          </article>
+          <article class="card reveal">
+            <p>
+              "We finally have a citizen-friendly view into project status and fund
+              release."
+            </p>
+            <h4>Municipal Program Lead</h4>
+          </article>
+        </div>
+      </section>
+
+      <!-- Pricing -->
+      <section class="section" id="pricing">
+        <div class="section-title reveal">
+          <h2>Simple pricing tiers</h2>
+          <p>Scale from pilot to national roll-out.</p>
+        </div>
+        <div class="grid pricing">
+          <article class="card reveal">
+            <h3>Pilot</h3>
+            <p class="price">$0<span>/mo</span></p>
+            <ul>
+              <li>Up to 3 projects</li>
+              <li>Basic verification</li>
+              <li>Email support</li>
+            </ul>
+            <a class="ghost-btn" href="contact.html">Start pilot</a>
+          </article>
+          <article class="card featured reveal">
+            <h3>City</h3>
+            <p class="price">$499<span>/mo</span></p>
+            <ul>
+              <li>Unlimited projects</li>
+              <li>Advanced analytics</li>
+              <li>Priority SLA</li>
+            </ul>
+            <a class="cta-btn" href="contact.html">Go City</a>
+          </article>
+          <article class="card reveal">
+            <h3>National</h3>
+            <p class="price">Custom</p>
+            <ul>
+              <li>Multi-region deployment</li>
+              <li>Compliance reporting</li>
+              <li>Dedicated success team</li>
+            </ul>
+            <a class="ghost-btn" href="contact.html">Talk to us</a>
+          </article>
+        </div>
+      </section>
+
+      <!-- Contact -->
+      <section class="section" id="contact">
+        <div class="section-title reveal">
+          <h2>Start a pilot</h2>
+          <p>Tell us about your program goals.</p>
+        </div>
+        <form class="contact-form reveal">
+          <div class="grid two">
+            <input type="text" placeholder="Full name" required />
+            <input type="email" placeholder="Email address" required />
+          </div>
+          <input type="text" placeholder="Organization" required />
+          <textarea rows="5" placeholder="What do you want to measure?" required></textarea>
+          <button class="cta-btn" type="submit">Submit request</button>
+        </form>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div>
+        <h3>TMT</h3>
+        <p class="muted">Transparent public funding, verified with data.</p>
+      </div>
+      <div class="socials">
+        <a href="#">Twitter</a>
+        <a href="#">LinkedIn</a>
+        <a href="#">GitHub</a>
+      </div>
+      <p class="muted">© 2026 Track My Tax. All rights reserved.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>

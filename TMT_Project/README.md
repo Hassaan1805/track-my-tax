@@ -29,6 +29,30 @@ This is a closed-loop accountability system for tax tracking using Streamlit, Ga
    - Upload a photo with GPS metadata matching the target location.
    - Verify and release funds.
 
+## Web UI + API (Flask)
+
+The new multi-page UI is served by Flask and connects to the same blockchain logic.
+
+1. **Install dependencies**:
+   ```
+   pip install -r requirements.txt
+   ```
+
+2. **Deploy the contract**:
+   ```
+   python deploy_contract.py
+   ```
+
+3. **Run the Flask server**:
+   ```
+   python server.py
+   ```
+
+4. **Open the site**:
+   - http://localhost:8080/index.html
+
+Pages available: `index.html`, `about.html`, `services.html`, `portfolio.html`, `analysis.html`, `contact.html`.
+
 ## Notes
 - Ensure Ganache is running on http://127.0.0.1:8545.
 - Verification checks **both**:

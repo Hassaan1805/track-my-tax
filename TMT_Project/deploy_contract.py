@@ -65,4 +65,9 @@ contract.functions.createProject(
     1500
 ).transact()
 
+contract.functions.createProject(
+    w3.eth.accounts[4],
+    1800
+).transact()
+
 print("Sample projects created successfully")

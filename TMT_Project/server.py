@@ -1,11 +1,13 @@
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory, send_file
 from flask_cors import CORS
 from solcx import compile_source, set_solc_version
 from web3 import Web3
 from werkzeug.utils import secure_filename
 
 from forensic import verify_project
+from proof import create_marker_png, embed_proof_in_image, generate_proof_token
 
+import io
 import json
 import os
 import random
@@ -78,6 +80,25 @@ def _save_projects():
 
 
 PROJECTS = _load_projects()
+
+
+def _ensure_proof_token(meta):
+    if not meta.get("proof_token"):
+        meta["proof_token"] = generate_proof_token()
+    return meta["proof_token"]
+
+
+def _migrate_projects_proof_tokens():
+    changed = False
+    for meta in PROJECTS:
+        if not meta.get("proof_token"):
+            _ensure_proof_token(meta)
+            changed = True
+    if changed:
+        _save_projects()
+
+
+_migrate_projects_proof_tokens()
 
 
 class AppError(Exception):
@@ -223,8 +244,9 @@ def _project_state(project_id):
         "verified": verified,
         "frozen": frozen,
         "contractor": contractor,
-        "target_lat": meta["target_lat"],
-        "target_lon": meta["target_lon"],
+        "proof_token": _ensure_proof_token(meta),
+        "target_lat": meta.get("target_lat"),
+        "target_lon": meta.get("target_lon"),
         "risk": risk_label,
         "risk_scores": risk_scores,
         "risk_confidence": confidence,
@@ -234,11 +256,6 @@ def _project_state(project_id):
 @app.route("/")
 def index():
     return send_from_directory(APP_DIR, "index.html")
-
-
-@app.route("/<path:filename>")
-def static_files(filename):
-    return send_from_directory(APP_DIR, filename)
 
 
 @app.route("/api/health")
@@ -267,6 +284,26 @@ def api_create_project():
     if not contractor:
         return jsonify({"error": "contractor is required"}), 400
 
+    try:
+        target_lat = float(target_lat)
+        target_lon = float(target_lon)
+    except (TypeError, ValueError):
+        return jsonify({"error": "target_lat and target_lon must be numbers"}), 400
+
+    if not (-90 <= target_lat <= 90) or not (-180 <= target_lon <= 180):
+        return jsonify({"error": "latitude must be -90..90 and longitude -180..180"}), 400
+
+    if abs(target_lat) < 0.001 and abs(target_lon) > 1:
+        return jsonify(
+            {
+                "error": "latitude looks missing (0). Use e.g. 34.0151 for lat and 71.5249 for lon."
+            }
+        ), 400
+
+    # Common mistake: longitude entered as latitude (e.g. 71.x in lat field).
+    if abs(target_lat) > 50 and abs(target_lon) < 50:
+        target_lat, target_lon = target_lon, target_lat
+
     admin_addr = w3.eth.accounts[0]
     tx = contract.functions.createProject(contractor, int(budget)).transact(
         {"from": admin_addr}
@@ -274,6 +311,7 @@ def api_create_project():
     w3.eth.wait_for_transaction_receipt(tx)
     new_id = contract.functions.projectCount().call()
 
+    proof_token = generate_proof_token()
     PROJECTS.append(
         {
             "id": new_id,
@@ -281,6 +319,7 @@ def api_create_project():
             "budget": int(budget),
             "target_lat": float(target_lat),
             "target_lon": float(target_lon),
+            "proof_token": proof_token,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "tx_count": 0,
         }
@@ -288,6 +327,72 @@ def api_create_project():
     _save_projects()
 
     return jsonify({"project": _project_state(new_id)})
+
+
+@app.route("/embed-proof.html")
+def embed_proof_page():
+    return send_from_directory(APP_DIR, "embed-proof.html")
+
+
+@app.route("/api/embed-proof", methods=["POST"])
+def api_embed_proof():
+    project_id = request.form.get("project_id")
+    upload = request.files.get("file")
+    if not project_id:
+        return jsonify({"error": "project_id is required"}), 400
+    if not upload:
+        return jsonify({"error": "file is required"}), 400
+
+    project_id = int(project_id)
+    meta = next((p for p in PROJECTS if p["id"] == project_id), None)
+    if not meta:
+        return jsonify({"error": "project not found"}), 404
+
+    token = _ensure_proof_token(meta)
+    _save_projects()
+
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    filename = secure_filename(upload.filename or f"embed_{project_id}.jpg")
+    temp_path = os.path.join(UPLOAD_DIR, f"temp_{filename}")
+    upload.save(temp_path)
+
+    try:
+        png_bytes = embed_proof_in_image(
+            temp_path,
+            project_id,
+            token,
+            project_name=meta.get("name"),
+        )
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+    except Exception as err:
+        return jsonify({"error": f"Embed error: {err}"}), 500
+    finally:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+
+    return send_file(
+        io.BytesIO(png_bytes),
+        mimetype="image/png",
+        as_attachment=True,
+        download_name=f"tmt-proof-project-{project_id}.png",
+    )
+
+
+@app.route("/api/projects/<int:project_id>/marker.png")
+def api_project_marker(project_id):
+    meta = next((p for p in PROJECTS if p["id"] == project_id), None)
+    if not meta:
+        return jsonify({"error": "project not found"}), 404
+    token = _ensure_proof_token(meta)
+    _save_projects()
+    png = create_marker_png(project_id, token)
+    return send_file(
+        io.BytesIO(png),
+        mimetype="image/png",
+        as_attachment=True,
+        download_name=f"tmt-proof-marker-{project_id}.png",
+    )
 
 
 @app.route("/api/projects/delete", methods=["POST"])
@@ -380,17 +485,49 @@ def api_verify():
     upload.save(image_path)
 
     meta = next(p for p in PROJECTS if p["id"] == project_id)
-    forensic_ok = verify_project(image_path, meta["target_lat"], meta["target_lon"])
+    budget, escrow, verified, frozen, _contractor = contract.functions.getProject(
+        project_id
+    ).call()
+    if frozen:
+        return jsonify(
+            {
+                "error": "Project is already frozen on-chain. Create a new project and redeploy if needed.",
+                "forensic_ok": False,
+                "reason": "already_frozen",
+            }
+        ), 400
+
+    proof_code = request.form.get("proof_code")
+    forensic_ok, reason, details = verify_project(
+        image_path,
+        meta.get("target_lat", 0),
+        meta.get("target_lon", 0),
+        project_name=meta.get("name"),
+        project_id=project_id,
+        proof_token=meta.get("proof_token"),
+        proof_code=proof_code,
+    )
+
+    if not forensic_ok:
+        # Do not call submitVerificationResult(false) — that permanently freezes on-chain.
+        return jsonify(
+            {
+                "forensic_ok": False,
+                "reason": reason,
+                "details": details,
+                "project": _project_state(project_id),
+                "error": details.get("hint", reason),
+            }
+        ), 400
 
     admin_addr = w3.eth.accounts[0]
-    tx = contract.functions.submitVerificationResult(project_id, forensic_ok).transact(
+    tx = contract.functions.submitVerificationResult(project_id, True).transact(
         {"from": admin_addr}
     )
     w3.eth.wait_for_transaction_receipt(tx)
 
-    if forensic_ok:
-        tx2 = contract.functions.releaseFunds(project_id).transact({"from": admin_addr})
-        w3.eth.wait_for_transaction_receipt(tx2)
+    tx2 = contract.functions.releaseFunds(project_id).transact({"from": admin_addr})
+    w3.eth.wait_for_transaction_receipt(tx2)
 
     for meta in PROJECTS:
         if meta["id"] == project_id:
@@ -398,7 +535,22 @@ def api_verify():
             break
     _save_projects()
 
-    return jsonify({"forensic_ok": forensic_ok, "project": _project_state(project_id)})
+    return jsonify(
+        {
+            "forensic_ok": True,
+            "reason": reason,
+            "details": details,
+            "project": _project_state(project_id),
+        }
+    )
+
+
+@app.route("/<path:filename>")
+def static_files(filename):
+    # Must be registered after /api/* routes or POST /api/embed-proof returns 405.
+    if filename.startswith("api/"):
+        return jsonify({"error": "not found"}), 404
+    return send_from_directory(APP_DIR, filename)
 
 
 @app.errorhandler(AppError)

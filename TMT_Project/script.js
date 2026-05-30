@@ -61,7 +61,7 @@ const apiFetch = async (url, options = {}) => {
   const response = await fetch(url, options);
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
-    const message = payload.error || 'Request failed';
+    const message = payload.details?.hint || payload.error || 'Request failed';
     throw new Error(message);
   }
   return response.json();
@@ -94,13 +94,19 @@ const renderProjects = () => {
         <span class="risk-pill ${riskClass(project)}">Risk: ${project.risk || 'LOW'} (${project.risk_confidence || 0}%)</span>
         <h4>Project ${project.id}: ${project.name}</h4>
         <p class="muted">Budget: ${project.budget}, Escrow: ${project.escrow}, Verified: ${project.verified}, Frozen: ${project.frozen}</p>
+        <p class="muted proof-id-line"><strong>Proof ID:</strong> <code class="proof-token">${project.proof_token || '—'}</code></p>
+        <p class="muted">Send this ID to your contractor abroad. They include it in the photo or you paste it below.</p>
+        <a class="ghost-link embed-link" href="embed-proof.html?project_id=${project.id}">Embed Proof ID in photo (recommended)</a>
+        <a class="ghost-link marker-link" href="/api/projects/${project.id}/marker.png" download>Download blank marker image</a>
         <div class="project-actions">
           <button class="danger-btn delete-btn" type="button">Remove Project</button>
           <label>Allocate Credits</label>
           <input type="number" min="0" value="0" class="alloc-input" />
           <button class="ghost-btn alloc-btn" type="button">Allocate</button>
-          <label>Upload Completion Photo</label>
+          <label>Upload completion photo (from contractor)</label>
           <input type="file" accept=".jpg,.jpeg,.png" class="verify-file" />
+          <label>Proof ID (only if you did not use embed-proof.html)</label>
+          <input type="text" class="proof-code" placeholder="Leave blank if photo was embedded" />
           <button class="cta-btn verify-btn" type="button">Verify Project</button>
           <p class="muted status-line"></p>
         </div>
@@ -153,9 +159,13 @@ const renderProjects = () => {
         return;
       }
 
+      const proofInput = card.querySelector('.proof-code');
       const formData = new FormData();
       formData.append('project_id', projectId);
       formData.append('file', fileInput.files[0]);
+      if (proofInput?.value.trim()) {
+        formData.append('proof_code', proofInput.value.trim());
+      }
 
       try {
         const result = await apiFetch('/api/verify', {
@@ -163,9 +173,13 @@ const renderProjects = () => {
           body: formData,
         });
         await refreshProjects();
-        statusLine.textContent = result.forensic_ok
-          ? 'Forensic verification passed. Funds released.'
-          : 'Verification failed. Project frozen.';
+        if (result.forensic_ok) {
+          const strength = result.details?.proof_strength === 'strong' ? 'Embedded proof verified.' : 'Manual Proof ID accepted (weak).';
+          statusLine.textContent = `${strength} Funds released.`;
+        } else {
+          const hint = result.details?.hint || result.error || result.reason || 'unknown';
+          statusLine.textContent = `Verification failed (not frozen — fix and retry). ${hint}`;
+        }
       } catch (error) {
         statusLine.textContent = error.message;
       }

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TMT | Embed Proof in Photo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="bg-orb orb-a"></div>
+    <div class="bg-orb orb-b"></div>
+
+    <header class="site-header">
+      <nav class="navbar">
+        <a class="logo" href="index.html">TMT</a>
+        <div class="nav-links open" data-nav>
+          <a href="index.html#app">Dashboard</a>
+          <a class="active" href="embed-proof.html">Embed Proof</a>
+          <button class="ghost-btn" id="themeToggle" type="button">Dark Mode</button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="embed-page">
+      <section class="embed-hero">
+        <p class="eyebrow">Tamper-resistant proof</p>
+        <h1>Embed Proof ID into your photo</h1>
+        <p class="lead">
+          This tool stamps your project’s Proof ID on the image <strong>and</strong> hides a
+          cryptographic fingerprint inside the pixels. Upload the downloaded PNG on the dashboard
+          — no need to paste the code manually.
+        </p>
+      </section>
+
+      <section class="embed-panel app-subpanel">
+        <div class="grid two">
+          <div class="field">
+            <label for="projectSelect">Project</label>
+            <select id="projectSelect">
+              <option value="">Loading projects…</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Proof ID</label>
+            <p class="proof-display" id="proofDisplay">—</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="photoInput">Contractor completion photo</label>
+          <input id="photoInput" type="file" accept=".jpg,.jpeg,.png,.webp" />
+        </div>
+
+        <div class="embed-preview-wrap" id="previewWrap" hidden>
+          <p class="muted">Preview (watermark applied after embed)</p>
+          <img id="previewImg" alt="Selected photo preview" />
+        </div>
+
+        <div class="embed-actions">
+          <button class="cta-btn" id="embedBtn" type="button" disabled>Embed &amp; Download PNG</button>
+          <a class="ghost-btn" id="backToApp" href="index.html#app">Back to verify</a>
+        </div>
+        <p class="muted" id="embedStatus"></p>
+
+        <ol class="embed-steps muted">
+          <li>Pick the project (Proof ID fills automatically).</li>
+          <li>Choose the photo your contractor sent you.</li>
+          <li>Click <strong>Embed &amp; Download PNG</strong>.</li>
+          <li>On the dashboard, upload that PNG and click Verify (leave Proof ID blank).</li>
+        </ol>
+      </section>
+    </main>
+
+    <script src="embed-proof.js"></script>
+  </body>
+</html>

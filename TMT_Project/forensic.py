@@ -1,19 +1,20 @@
-import exifread
+"""Forensic helpers: proof-based verification (default) and legacy GPS+AI."""
+
 import os
+
+import exifread
 import numpy as np
 
-from tensorflow.keras.applications import MobileNetV2
-from tensorflow.keras.preprocessing import image
-from tensorflow.keras.applications.mobilenet_v2 import preprocess_input, decode_predictions
-
+from proof import verify_project_proof
 
 _MODEL = None
 
 
 def _get_model():
-    """Lazy model loader to keep Streamlit startup responsive."""
     global _MODEL
     if _MODEL is None:
+        from tensorflow.keras.applications import MobileNetV2
+
         _MODEL = MobileNetV2(weights="imagenet")
     return _MODEL
 
@@ -27,7 +28,6 @@ def extract_gps(image_path):
 
     lat_ref = str(tags.get("GPS GPSLatitudeRef", b"N"))
     lon_ref = str(tags.get("GPS GPSLongitudeRef", b"E"))
-
     lat = tags["GPS GPSLatitude"]
     lon = tags["GPS GPSLongitude"]
 
@@ -40,26 +40,49 @@ def extract_gps(image_path):
             decimal = -decimal
         return decimal
 
-    lat_decimal = dms_to_decimal(lat, lat_ref)
-    lon_decimal = dms_to_decimal(lon, lon_ref)
-    return lat_decimal, lon_decimal
+    return dms_to_decimal(lat, lat_ref), dms_to_decimal(lon, lon_ref)
 
 
-def validate_image(image_path):
-    """AI validation step.
+_BASE_KEYWORDS = [
+    "solar",
+    "panel",
+    "computer",
+    "monitor",
+    "laptop",
+    "keyboard",
+    "screen",
+    "equipment",
+    "machine",
+    "lab",
+    "office",
+    "water",
+    "network",
+    "router",
+    "server",
+    "health",
+    "clinic",
+]
 
-    For demo: run MobileNetV2 ImageNet classification and require that
-    at least one predicted label contains keywords commonly associated
-    with solar panels (or related items).
 
-    If the model is uncertain or labels don't match, return False so
-    the contract can freeze funds.
-    """
+def _keywords_for_project(project_name):
+    name = (project_name or "").lower()
+    extra = []
+    if any(w in name for w in ("computer", "lab", "pc", "it")):
+        extra.extend(["computer", "monitor", "laptop", "keyboard", "screen"])
+    if any(w in name for w in ("solar", "panel", "energy")):
+        extra.extend(["solar", "panel", "sun", "power"])
+    return list(dict.fromkeys(_BASE_KEYWORDS + extra))
 
+
+def validate_image(image_path, project_name=None):
     if not os.path.exists(image_path):
-        return False
+        return False, "image file missing", []
+
+    from tensorflow.keras.applications.mobilenet_v2 import decode_predictions, preprocess_input
+    from tensorflow.keras.preprocessing import image
 
     model = _get_model()
+    keywords = _keywords_for_project(project_name)
 
     img = image.load_img(image_path, target_size=(224, 224))
     x = image.img_to_array(img)
@@ -68,36 +91,79 @@ def validate_image(image_path):
 
     preds = model.predict(x, verbose=0)
     decoded = decode_predictions(preds, top=5)[0]
-
-    # decoded format: [(class, description, prob), ...]
-    keywords = [
-        "solar",
-        "panel",
-        "photovoltaic",
-        "photovoltaic cell",
-        "sun",
-        "power",
-        "generator",
-        "renewable",
-    ]
+    labels = [f"{desc} ({prob:.2f})" for _, desc, prob in decoded]
 
     for _, desc, prob in decoded:
-        desc_l = desc.lower()
-        if prob >= 0.05 and any(k in desc_l for k in keywords):
-            return True
+        if prob >= 0.05 and any(k in desc.lower() for k in keywords):
+            return True, "ai_match", labels
 
-    return False
+    return False, "ai_no_match", labels
 
 
-def verify_project(image_path, target_lat, target_lon):
+def verify_project(
+    image_path,
+    target_lat=0.0,
+    target_lon=0.0,
+    project_name=None,
+    *,
+    project_id=None,
+    proof_token=None,
+    proof_code=None,
+):
+    """
+    Default: Proof ID / steganography (remote-friendly).
+    Set TMT_VERIFY_MODE=gps to use legacy GPS + AI checks.
+    """
+    mode = os.environ.get("TMT_VERIFY_MODE", "proof").lower()
+
+    if mode == "gps":
+        return _verify_gps(image_path, target_lat, target_lon, project_name)
+
+    if not proof_token:
+        return (
+            False,
+            "missing_proof_token",
+            {"hint": "No Proof ID on this project — create a new one after restarting the server."},
+        )
+
+    return verify_project_proof(
+        image_path,
+        project_id,
+        proof_token,
+        proof_code=proof_code,
+        project_name=project_name,
+    )
+
+
+def _verify_gps(image_path, target_lat, target_lon, project_name):
+    details = {"target_lat": target_lat, "target_lon": target_lon, "verification_mode": "gps"}
+
     gps = extract_gps(image_path)
     if gps is None:
-        return False
+        return (
+            False,
+            "missing_gps_exif",
+            {**details, "hint": "Photo has no GPS EXIF."},
+        )
 
     lat, lon = gps
-    # 0.01 degrees tolerance (~1.1km). Tighten later if needed.
-    if abs(lat - target_lat) < 0.01 and abs(lon - target_lon) < 0.01:
-        return validate_image(image_path)
+    details["photo_lat"] = round(lat, 6)
+    details["photo_lon"] = round(lon, 6)
 
-    return False
+    if not (abs(lat - target_lat) < 0.01 and abs(lon - target_lon) < 0.01):
+        return (
+            False,
+            "gps_mismatch",
+            {**details, "hint": f"GPS ({lat:.4f}, {lon:.4f}) does not match project target."},
+        )
 
+    ai_ok, ai_reason, labels = validate_image(image_path, project_name)
+    details["ai_labels"] = labels
+    if not ai_ok:
+        return (
+            False,
+            ai_reason,
+            {**details, "hint": f"GPS OK but AI failed. Labels: {', '.join(labels[:3])}"},
+        )
+
+    return True, "passed", details

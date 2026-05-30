@@ -2,6 +2,8 @@ import streamlit as st
 from web3 import Web3
 from solcx import compile_source, set_solc_version
 from forensic import verify_project
+from proof import generate_proof_token
+import json
 import os
 
 DEMO_MODE = os.environ.get('TMT_DEMO', '0') == '1'
@@ -117,23 +119,26 @@ def _get_contract():
 
 w3, contract = _get_contract()
 
-# Sample projects with target GPS (UET Peshawar approx)
-projects = [
-    {
-        'id': 1,
-        'name': 'Install Solar Panels in Lab 4',
-        'budget': 1000,
-        'target_lat': 34.0151,
-        'target_lon': 71.5249,
-    },
-    {
-        'id': 2,
-        'name': 'Upgrade Network Infrastructure',
-        'budget': 1500,
-        'target_lat': 34.0151,
-        'target_lon': 71.5249,
-    },
-]
+def _load_projects():
+    path = os.path.join(os.path.dirname(__file__), 'projects.json')
+    if os.path.exists(path):
+        with open(path, 'r') as f:
+            data = json.load(f)
+        for p in data:
+            if not p.get('proof_token'):
+                p['proof_token'] = generate_proof_token()
+        return data
+    return [
+        {
+            'id': 1,
+            'name': 'Install Solar Panels in Lab 4',
+            'budget': 1000,
+            'proof_token': generate_proof_token(),
+        },
+    ]
+
+
+projects = _load_projects()
 
 st.title('Track My Tax (TMT)')
 
@@ -191,7 +196,13 @@ if user_address:
                 else:
                     st.error('Insufficient Credits')
 
+            proof_token = p.get('proof_token') or generate_proof_token()
+            st.info(f"Proof ID for remote verify: **{proof_token}** (share with contractor)")
             st.subheader(f"Verification for Project {p['id']}")
+            proof_code = st.text_input(
+                f"Paste Proof ID for project {p['id']}",
+                key=f"proof_{p['id']}",
+            )
             uploaded_file = st.file_uploader(
                 f"Upload Completion Photo for Project {p['id']}",
                 type=['jpg', 'png'],
@@ -207,11 +218,26 @@ if user_address:
 
                 if st.button(f"Verify Project {p['id']}", key=f"btn_verify_{p['id']}"):
                     # Forensic pass/fail (GPS + AI image validation)
-                    forensic_ok = verify_project(image_path, p['target_lat'], p['target_lon'])
+                    forensic_ok, reason, details = verify_project(
+                        image_path,
+                        p.get('target_lat', 0),
+                        p.get('target_lon', 0),
+                        project_name=p.get('name'),
+                        project_id=p['id'],
+                        proof_token=proof_token,
+                        proof_code=proof_code,
+                    )
 
-                    # Submit result to contract (admin for demo)
                     admin_addr = w3.eth.accounts[0] if w3 else '0xDEMO_ADMIN'
-                    tx = contract.functions.submitVerificationResult(p['id'], forensic_ok).transact({'from': admin_addr})
+
+                    if not forensic_ok:
+                        hint = details.get('hint', reason)
+                        st.error(f'Forensic check failed: {hint}. Project not frozen — fix and retry.')
+                        budget, escrow, verified, frozen, contractor = contract.functions.getProject(p['id']).call()
+                        st.write(f'Status -> Verified: {verified}, Frozen: {frozen}, Escrow: {escrow}')
+                        continue
+
+                    tx = contract.functions.submitVerificationResult(p['id'], True).transact({'from': admin_addr})
                     if w3:
                         w3.eth.wait_for_transaction_receipt(tx)
 
@@ -221,8 +247,6 @@ if user_address:
                         if w3:
                             w3.eth.wait_for_transaction_receipt(tx2)
                         st.success('Funds Released to Contractor!')
-                    else:
-                        st.error('Forensic Verification Failed: wrong GPS and/or AI validation failed. Project Frozen!')
 
                     budget, escrow, verified, frozen, contractor = contract.functions.getProject(p['id']).call()
                     st.write(f'Final Status -> Verified: {verified}, Frozen: {frozen}, Escrow: {escrow}')
